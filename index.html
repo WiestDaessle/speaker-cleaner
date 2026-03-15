@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speaker Cleaner – Remove Water & Dust</title>
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --surface: #1a1a20;
+      --text: #e8e8ec;
+      --muted: #888;
+      --accent: #4a9eff;
+      --accent-hover: #6bb0ff;
+      --danger: #e85d5d;
+      --success: #5de85d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 1rem;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    main {
+      max-width: 420px;
+      width: 100%;
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: 1.35rem;
+      font-weight: 600;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+    fieldset {
+      border: none;
+      margin: 0 0 1.25rem;
+      padding: 0;
+    }
+    legend {
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+    }
+    .mode-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    label.mode {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      background: rgba(255,255,255,0.04);
+    }
+    label.mode:hover { background: rgba(255,255,255,0.08); }
+    label.mode:has(input:checked) {
+      border-color: var(--accent);
+      background: rgba(74, 158, 255, 0.12);
+    }
+    label.mode input { accent-color: var(--accent); }
+    .mode-info { flex: 1; }
+    .mode-name { font-weight: 500; }
+    .mode-desc { font-size: 0.8rem; color: var(--muted); }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+    input[type="range"] {
+      flex: 1;
+      height: 6px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255,255,255,0.15);
+      border-radius: 3px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+    }
+    .slider-value {
+      min-width: 3.5ch;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.9rem;
+    }
+    button {
+      width: 100%;
+      padding: 0.9rem 1rem;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+    button.primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    button.stop {
+      background: var(--danger);
+      color: #fff;
+    }
+    button.stop:hover { filter: brightness(1.1); }
+    button.secondary {
+      background: rgba(255,255,255,0.12);
+      color: var(--text);
+    }
+    button.secondary:hover:not(:disabled) { background: rgba(255,255,255,0.18); }
+    .status {
+      margin-top: 1rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .status.running { color: var(--success); }
+    .safety {
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .safety ul { margin: 0.25rem 0 0; padding-left: 1.2rem; }
+    .doc-link { margin-top: 1rem; font-size: 0.9rem; }
+    .doc-link a { color: var(--accent); text-decoration: none; }
+    .doc-link a:hover { text-decoration: underline; }
+    #unlockGate {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      z-index: 10;
+    }
+    #unlockGate.hidden { display: none; }
+    #unlockGate .gate-note {
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+      margin-bottom: 1.5rem;
+      max-width: 320px;
+    }
+    #unlockGate .gate-note strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div id="unlockGate">
+    <p class="gate-note">
+      Sound must be enabled by a tap (required on iOS and some browsers).
+      <br><br>
+      <strong>On iPhone:</strong> Turn off silent mode (side switch) or no sound will play.
+    </p>
+    <button type="button" id="unlockBtn" class="primary">Tap to enable sound</button>
+  </div>
+  <main>
+    <h1>Speaker Cleaner</h1>
+    <p class="subtitle">Remove water and dust from phone speakers with sound waves (50–165 Hz).</p>
+
+    <form id="form">
+      <fieldset>
+        <legend>Cleaning mode</legend>
+        <div class="mode-options">
+          <label class="mode">
+            <input type="radio" name="mode" value="water" checked>
+            <div class="mode-info">
+              <div class="mode-name">Water removal (Square, 165 Hz)</div>
+              <div class="mode-desc">Sharp vibrations for water droplets</div>
+            </div>
+          </label>
+          <label class="mode">
+            <input type="radio" name="mode" value="dust">
+            <div class="mode-info">
+              <div class="mode-name">Dust removal (Sine, 155 Hz)</div>
+              <div class="mode-desc">Gentle for lint and everyday buildup</div>
+            </div>
+          </label>
+          <label class="mode">
+            <input type="radio" name="mode" value="deep">
+            <div class="mode-info">
+              <div class="mode-name">Deep clean (Sawtooth, 165 Hz)</div>
+              <div class="mode-desc">Heavier harmonics for stubborn debris</div>
+            </div>
+          </label>
+          <label class="mode">
+            <input type="radio" name="mode" value="intricate">
+            <div class="mode-info">
+              <div class="mode-name">Intricate (mixed)</div>
+              <div class="mode-desc">Random waveform + 155–165 Hz jitter for varied vibration</div>
+            </div>
+          </label>
+          <label class="mode">
+            <input type="radio" name="mode" value="sweep">
+            <div class="mode-info">
+              <div class="mode-name">Sweep (50–200 Hz)</div>
+              <div class="mode-desc">Linear frequency sweep over duration; covers weak bass range</div>
+            </div>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Volume (recommended 70–80%)</legend>
+        <div class="slider-row">
+          <input type="range" id="volume" min="10" max="90" value="80">
+          <span class="slider-value" id="volumeValue">80%</span>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Duration (seconds)</legend>
+        <div class="slider-row">
+          <input type="range" id="duration" min="15" max="180" value="30" step="15">
+          <span class="slider-value" id="durationValue">30 s</span>
+        </div>
+      </fieldset>
+
+      <button type="button" id="testBtn" class="secondary">Test speaker (audible tone)</button>
+      <button type="button" id="startBtn" class="primary">Start cleaning</button>
+      <button type="button" id="stopBtn" class="stop" style="display:none; margin-top:0.5rem;">Stop</button>
+      <p class="status" id="status"></p>
+    </form>
+
+    <div class="safety">
+      <strong>Safety:</strong> Keep volume under 90%, sessions under 3 min. Speaker facing down. Stop if you hear distortion.
+      <ul>
+        <li>Use 70–80% volume</li>
+        <li>Position phone speaker down</li>
+        <li>Disconnect headphones</li>
+        <li><strong>iPhone:</strong> Silent mode must be off (side switch) or no sound plays</li>
+      </ul>
+    </div>
+    <p class="doc-link"><a href="docs.html">Documentation &amp; references</a></p>
+  </main>
+
+  <script>
+    const MODES = {
+      water: { type: 'square', frequency: 165 },
+      dust:  { type: 'sine',   frequency: 155 },
+      deep:  { type: 'sawtooth', frequency: 165 },
+      intricate: null,
+      sweep: null,
+    };
+
+    const SWEEP_FREQ_MIN = 50;
+    const SWEEP_FREQ_MAX = 200;
+
+    const INTRICATE_WAVEFORMS = ['sine', 'square', 'sawtooth'];
+    const INTRICATE_FREQ_MIN = 152;
+    const INTRICATE_FREQ_MAX = 168;
+    const INTRICATE_STEP_MS_MIN = 1000;
+    const INTRICATE_STEP_MS_MAX = 2500;
+
+    // Audible test: 440 Hz fundamental + 2nd and 3rd harmonics (880, 1320 Hz), 2 seconds
+    const TEST_FUNDAMENTAL = 440;
+    const TEST_HARMONICS = [
+      { freq: 440, gain: 1 },
+      { freq: 880, gain: 0.4 },
+      { freq: 1320, gain: 0.2 },
+    ];
+    const TEST_DURATION_SEC = 2;
+
+    let audioContext = null;
+    let oscillator = null;
+    let gainNode = null;
+    let endTimeout = null;
+    let testTimeout = null;
+    let intricateIntervalId = null;
+
+    const form = document.getElementById('form');
+    const unlockGate = document.getElementById('unlockGate');
+    const unlockBtn = document.getElementById('unlockBtn');
+    const testBtn = document.getElementById('testBtn');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const statusEl = document.getElementById('status');
+    const volumeSlider = document.getElementById('volume');
+    const volumeValue = document.getElementById('volumeValue');
+    const durationSlider = document.getElementById('duration');
+    const durationValue = document.getElementById('durationValue');
+
+    unlockBtn.addEventListener('click', () => {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      audioContext.resume().then(() => {
+        unlockGate.classList.add('hidden');
+      }).catch(() => {
+        statusEl.textContent = 'Could not enable sound. Check mute switch (iPhone) and try again.';
+      });
+    });
+
+    volumeSlider.addEventListener('input', () => {
+      volumeValue.textContent = volumeSlider.value + '%';
+    });
+    durationSlider.addEventListener('input', () => {
+      durationValue.textContent = durationSlider.value + ' s';
+    });
+
+    function getGain() {
+      return (volumeSlider.value / 100) * 0.8;
+    }
+
+    function ensureAudioRunning() {
+      if (!audioContext) return Promise.reject(new Error('Tap "Enable sound" first'));
+      if (audioContext.state === 'running') return Promise.resolve();
+      return audioContext.resume();
+    }
+
+    function playTestTone() {
+      ensureAudioRunning().then(() => {
+        playTestToneInner();
+      }).catch((e) => {
+        statusEl.textContent = e.message || 'Enable sound first';
+      });
+    }
+
+    function playTestToneInner() {
+      const masterGain = audioContext.createGain();
+      masterGain.gain.setValueAtTime(getGain(), audioContext.currentTime);
+      masterGain.connect(audioContext.destination);
+
+      const oscillators = [];
+      for (const { freq, gain } of TEST_HARMONICS) {
+        const osc = audioContext.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioContext.currentTime);
+        const gainNode = audioContext.createGain();
+        gainNode.gain.setValueAtTime(gain, audioContext.currentTime);
+        osc.connect(gainNode);
+        gainNode.connect(masterGain);
+        osc.start(audioContext.currentTime);
+        osc.stop(audioContext.currentTime + TEST_DURATION_SEC);
+        oscillators.push(osc);
+      }
+
+      testBtn.disabled = true;
+      statusEl.textContent = `Test: ${TEST_FUNDAMENTAL} Hz + harmonics for ${TEST_DURATION_SEC} s`;
+      statusEl.classList.add('running');
+
+      testTimeout = setTimeout(() => {
+        testTimeout = null;
+        testBtn.disabled = false;
+        statusEl.textContent = 'If you heard the tone, the speaker is working.';
+        statusEl.classList.remove('running');
+      }, TEST_DURATION_SEC * 1000);
+    }
+
+    function startTone() {
+      ensureAudioRunning().then(() => {
+        startToneInner();
+      }).catch((e) => {
+        statusEl.textContent = e.message || 'Enable sound first';
+      });
+    }
+
+    function intricateNextStep() {
+      const type = INTRICATE_WAVEFORMS[Math.floor(Math.random() * INTRICATE_WAVEFORMS.length)];
+      const frequency = INTRICATE_FREQ_MIN + Math.random() * (INTRICATE_FREQ_MAX - INTRICATE_FREQ_MIN);
+      if (oscillator) {
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+      }
+      statusEl.textContent = `Intricate: ${type} ${Math.round(frequency)} Hz`;
+    }
+
+    function scheduleIntricateStep() {
+      if (intricateIntervalId != null) return;
+      const delay = INTRICATE_STEP_MS_MIN + Math.random() * (INTRICATE_STEP_MS_MAX - INTRICATE_STEP_MS_MIN);
+      intricateIntervalId = setTimeout(() => {
+        intricateIntervalId = null;
+        intricateNextStep();
+        scheduleIntricateStep();
+      }, delay);
+    }
+
+    function startToneInner() {
+      const mode = form.mode.value;
+      const durationSec = Number(durationSlider.value);
+      const isIntricate = mode === 'intricate';
+      const isSweep = mode === 'sweep';
+
+      if (oscillator) {
+        try { oscillator.stop(); } catch (_) {}
+        oscillator.disconnect();
+      }
+      if (intricateIntervalId != null) {
+        clearTimeout(intricateIntervalId);
+        intricateIntervalId = null;
+      }
+
+      gainNode = audioContext.createGain();
+      gainNode.gain.setValueAtTime(getGain(), audioContext.currentTime);
+      gainNode.connect(audioContext.destination);
+
+      oscillator = audioContext.createOscillator();
+      const now = audioContext.currentTime;
+      const endAt = now + durationSec;
+
+      if (isIntricate) {
+        intricateNextStep();
+        scheduleIntricateStep();
+      } else if (isSweep) {
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(SWEEP_FREQ_MIN, now);
+        oscillator.frequency.linearRampToValueAtTime(SWEEP_FREQ_MAX, endAt);
+      } else {
+        const { type, frequency } = MODES[mode];
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, now);
+      }
+      oscillator.connect(gainNode);
+      oscillator.start(now);
+      oscillator.stop(endAt);
+
+      endTimeout = setTimeout(() => {
+        stopTone();
+      }, durationSec * 1000);
+
+      startBtn.style.display = 'none';
+      stopBtn.style.display = 'block';
+      if (isIntricate) {
+        statusEl.textContent = `Intricate: mixing waveforms & 155–165 Hz for ${durationSec} s`;
+      } else if (isSweep) {
+        statusEl.textContent = `Sweep: ${SWEEP_FREQ_MIN}→${SWEEP_FREQ_MAX} Hz over ${durationSec} s`;
+      } else {
+        statusEl.textContent = `Playing ${MODES[mode].type} ${MODES[mode].frequency} Hz for ${durationSec} s`;
+      }
+      statusEl.classList.add('running');
+    }
+
+    function stopTone() {
+      if (endTimeout) {
+        clearTimeout(endTimeout);
+        endTimeout = null;
+      }
+      if (intricateIntervalId != null) {
+        clearTimeout(intricateIntervalId);
+        intricateIntervalId = null;
+      }
+      if (testTimeout) {
+        clearTimeout(testTimeout);
+        testTimeout = null;
+        testBtn.disabled = false;
+      }
+      if (oscillator) {
+        try { oscillator.stop(); } catch (_) {}
+        oscillator.disconnect();
+        oscillator = null;
+      }
+      startBtn.style.display = 'block';
+      stopBtn.style.display = 'none';
+      statusEl.textContent = 'Stopped';
+      statusEl.classList.remove('running');
+    }
+
+    testBtn.addEventListener('click', playTestTone);
+    startBtn.addEventListener('click', startTone);
+    stopBtn.addEventListener('click', stopTone);
+  </script>
+</body>
+</html>

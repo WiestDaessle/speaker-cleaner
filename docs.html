@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speaker Cleaner – Documentation &amp; references</title>
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --surface: #1a1a20;
+      --text: #e8e8ec;
+      --muted: #888;
+      --accent: #4a9eff;
+      --accent-hover: #6bb0ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 1rem;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+    h1 { font-size: 1.5rem; margin-top: 0; }
+    h2 { font-size: 1.2rem; margin-top: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.25rem; }
+    h3 { font-size: 1rem; margin-top: 1rem; }
+    p { margin: 0.75rem 0; }
+    ul { margin: 0.5rem 0; padding-left: 1.5rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .back { display: inline-block; margin-bottom: 1rem; }
+    .share-box {
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 1rem;
+      margin: 1.5rem 0;
+      font-size: 0.9rem;
+    }
+    .share-box strong { display: block; margin-bottom: 0.5rem; }
+    .share-box a { word-break: break-all; }
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
+    th, td { border: 1px solid rgba(255,255,255,0.15); padding: 0.5rem 0.75rem; text-align: left; }
+    th { background: rgba(255,255,255,0.06); }
+    code { background: rgba(255,255,255,0.1); padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="index.html">&larr; Back to Speaker Cleaner</a>
+
+    <h1>Speaker Cleaner – Documentation &amp; references</h1>
+    <p class="muted">Research, sources, and caveats. Last updated for the webapp with fixed and sweep modes.</p>
+
+    <div class="share-box">
+      <strong>Share this tool</strong>
+      <p>App: <a href="/" id="appUrl">/</a></p>
+      <p>Docs: <a href="/docs" id="docsUrl">/docs</a></p>
+      <p class="muted">Use the full URL of your deployment when sharing (e.g. LinkedIn). The box above shows the URLs for the current site.</p>
+    </div>
+    <div class="share-box">
+      <strong>Deploying for public access</strong>
+      <p>To put the app on a free, shareable URL:</p>
+      <ul>
+        <li><strong>With backend:</strong> Run <code>uv run python scripts/serve_speaker_cleaner.py</code> on a free host (Render, Railway, Fly.io, etc.) and point a domain or subdomain to it. Share the root URL (e.g. <code>https://your-app.onrender.com/</code>).</li>
+        <li><strong>Static only:</strong> Upload <code>index.html</code> and <code>docs.html</code> to GitHub Pages, Netlify, or similar. Use the same folder so that <code>docs.html</code> and links work. Share the root URL.</li>
+      </ul>
+    </div>
+
+    <h2>Summary</h2>
+    <p>Phone &ldquo;speaker cleaner&rdquo; apps use <strong>low-frequency tones</strong> to vibrate the speaker membrane and attempt to dislodge water or dust from the grille. This project reproduces that approach in a webapp using the <strong>Web Audio API</strong>. The exact frequencies and waveforms (155&nbsp;Hz, 165&nbsp;Hz, sine/square/sawtooth) come from <strong>consumer app convention</strong>, not from peer‑reviewed studies on phone speakers.</p>
+
+    <h2>References used for the app&rsquo;s defaults</h2>
+    <p>The <strong>155&nbsp;Hz / 165&nbsp;Hz</strong> values and the <strong>water = square, dust = sine, deep = sawtooth</strong> table were taken from:</p>
+    <ul>
+      <li><a href="https://www.tonegenerator.app/speaker-cleaner" target="_blank" rel="noopener">tonegenerator.app/speaker-cleaner</a> – web-based speaker cleaner copy and mode descriptions.</li>
+      <li>Web search summaries of app-store speaker cleaner apps (e.g. Clean Wave, Tone Generator Speaker Cleaner), which repeated similar ranges (e.g. &ldquo;50–165&nbsp;Hz&rdquo;, &ldquo;water removal square 165&nbsp;Hz&rdquo;) without citing primary literature.</li>
+      <li><a href="https://myspeakerrepair.app/sound-frequencies-guide.html" target="_blank" rel="noopener">myspeakerrepair.app</a> (&ldquo;Understanding Sound Frequencies for Effective Water Eject&rdquo;) – suggests 100–300&nbsp;Hz as &ldquo;very high&rdquo; effectiveness and 165&nbsp;Hz as a &ldquo;sweet spot&rdquo;, but attributes this to &ldquo;extensive testing&rdquo; without linking to peer‑reviewed papers.</li>
+    </ul>
+    <p><strong>No scientific or engineering paper was used to pick the exact 155/165&nbsp;Hz or the waveform–mode mapping.</strong> Those choices are convention and marketing copy, not evidence-based.</p>
+
+    <h2>Scientific and engineering caveats</h2>
+
+    <h3>1. Peer‑reviewed work uses different setups and frequencies</h3>
+    <ul>
+      <li><strong>Yilbas et al., <em>Scientific Reports</em> (2020)</strong> – &ldquo;Environmental dust repelling from hydrophobic and hydrophilic surfaces under vibrational excitation&rdquo;: <a href="https://www.nature.com/articles/s41598-020-71356-5" target="_blank" rel="noopener">nature.com/articles/s41598-020-71356-5</a>. Dust on <strong>glass plates</strong> was vibrated via a <strong>loudspeaker-driven mechanical plate</strong> (not by sound from the speaker diaphragm). They found <strong>30&nbsp;Hz</strong> gave maximum dust repelling height; 0–20&nbsp;Hz was too weak, 40–50&nbsp;Hz risked damaging the sample. So the only frequency they report as &ldquo;optimal&rdquo; is <strong>30&nbsp;Hz</strong>, in a <strong>different geometry</strong> (plate vibration, not phone speaker in air).</li>
+      <li>Other work (e.g. ultrasonic cleaning, industrial low‑frequency sound at 130–135&nbsp;dB) applies to different media, intensities, and hardware, not directly to phone speakers at safe listening levels.</li>
+    </ul>
+    <p>There is <strong>no published study we are aware of</strong> that specifically optimizes frequency and waveform for &ldquo;cleaning&rdquo; a phone earpiece/speaker grille by playing tones through the built‑in speaker.</p>
+
+    <h3>2. Phone speaker response</h3>
+    <p>Consumer-oriented write‑ups state that <strong>many phone speakers have weak output below ~200&nbsp;Hz</strong>. If that holds for your device, 155–165&nbsp;Hz may be right where the speaker is already rolling off, so actual cone motion could be small and the &ldquo;cleaning&rdquo; effect weak. That could explain little or no noticeable effect on some phones.</p>
+
+    <h3>3. Effectiveness is anecdotal and device‑dependent</h3>
+    <p>Claims that &ldquo;sound cleans the speaker&rdquo; are mostly from app descriptions and user anecdotes, not controlled experiments. Outcome will depend on speaker design, grille geometry, type of blockage (water vs dust), and volume. There is no guarantee that this method will clear your particular phone.</p>
+
+    <h2>Practical suggestions if it &ldquo;didn&rsquo;t do much&rdquo;</h2>
+    <ul>
+      <li><strong>Try the Intricate mode</strong> – mixes waveforms and jitters frequency (152–168&nbsp;Hz).</li>
+      <li><strong>Try the Sweep mode</strong> – 50–200&nbsp;Hz linear sweep over the selected duration; covers the weak bass range and the 100–300&nbsp;Hz band some guides suggest.</li>
+      <li><strong>Volume and position</strong> – use 70–80% volume, speaker <strong>facing down</strong>, disconnect headphones. Give it 1–2 minutes; repeat if needed.</li>
+      <li><strong>Expectations</strong> – treat this as experimental / at-your-own-risk. If there&rsquo;s no improvement, the blockage may need physical cleaning or professional repair.</li>
+    </ul>
+
+    <h2>App modes (convention only)</h2>
+    <table>
+      <thead>
+        <tr><th>Mode</th><th>Waveform</th><th>Frequency</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Water</td><td>Square</td><td>165 Hz</td><td>After water exposure</td></tr>
+        <tr><td>Dust</td><td>Sine</td><td>155 Hz</td><td>Regular maintenance</td></tr>
+        <tr><td>Deep clean</td><td>Sawtooth</td><td>165 Hz</td><td>Stubborn debris</td></tr>
+        <tr><td>Intricate</td><td>Random</td><td>152–168 Hz jitter</td><td>Mixed approach</td></tr>
+        <tr><td>Sweep</td><td>Sine</td><td>50→200 Hz linear</td><td>Frequency sweep over duration</td></tr>
+      </tbody>
+    </table>
+    <p>These are not evidence-based prescriptions; they follow consumer app lore.</p>
+
+    <h2>Safety (from consumer guidance)</h2>
+    <ul>
+      <li><strong>Volume:</strong> 70–80% often recommended; do not exceed 90%.</li>
+      <li><strong>Duration:</strong> Keep sessions under ~3 minutes; 30–60 s per run is typical.</li>
+      <li><strong>Position:</strong> Speaker facing down so debris can fall out.</li>
+      <li><strong>Stop</strong> if you hear distortion or if the speaker is damaged.</li>
+    </ul>
+
+    <h2>Technical implementation</h2>
+    <p>The webapp uses the <strong>Web Audio API</strong>: <code>AudioContext</code>, <code>OscillatorNode</code> (type and frequency), <code>GainNode</code>, and <code>linearRampToValueAtTime</code> for the sweep. Browsers require a user gesture before starting audio; the app uses a one-tap &ldquo;Enable sound&rdquo; gate (important on iOS).</p>
+
+    <h2>References (links)</h2>
+    <ul>
+      <li>Yilbas et al., &ldquo;Environmental dust repelling from hydrophobic and hydrophilic surfaces under vibrational excitation&rdquo;, <em>Scientific Reports</em> (2020): <a href="https://www.nature.com/articles/s41598-020-71356-5" target="_blank" rel="noopener">nature.com/articles/s41598-020-71356-5</a></li>
+      <li>tonegenerator.app Speaker Cleaner: <a href="https://www.tonegenerator.app/speaker-cleaner" target="_blank" rel="noopener">tonegenerator.app/speaker-cleaner</a></li>
+      <li>myspeakerrepair.app – Sound frequencies guide: <a href="https://myspeakerrepair.app/sound-frequencies-guide.html" target="_blank" rel="noopener">myspeakerrepair.app/sound-frequencies-guide.html</a></li>
+    </ul>
+
+    <p class="muted" style="margin-top: 2rem;">This documentation is part of the Speaker Cleaner webapp. Deploy the app (e.g. to a free host) and share the root URL for public access.</p>
+    <a class="back" href="index.html">&larr; Back to Speaker Cleaner</a>
+  </div>
+  <script>
+    (function() {
+      var path = window.location.pathname;
+      var base = path.replace(/\/docs\.html$/, '/').replace(/\/docs\/?$/, '/').replace(/\/?index\.html$/, '/') || '/';
+      var appUrl = window.location.origin + (base === '/' ? '' : base);
+      var docsUrl = appUrl + (appUrl.endsWith('/') ? 'docs' : '/docs');
+      document.getElementById('appUrl').href = appUrl;
+      document.getElementById('appUrl').textContent = appUrl;
+      document.getElementById('docsUrl').href = docsUrl;
+      document.getElementById('docsUrl').textContent = docsUrl;
+    })();
+  </script>
+</body>
+</html>
